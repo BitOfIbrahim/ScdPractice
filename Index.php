@@ -16,74 +16,143 @@ $result = $conn->query("SELECT * FROM books");
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Book Management System</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link href="assets/css/styles.css" rel="stylesheet">
 </head>
-<body class="bg-light">
+<body>
 
   <div class="container py-5">
-    <!-- Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-      <h1>📚 Book Management System</h1>
-      <div>
-        <span class="me-2 text-muted">Welcome, <?= htmlspecialchars($_SESSION['user']) ?></span>
-        <a href="logout.php" class="btn btn-outline-danger btn-sm">Logout</a>
+    <!-- Header Section -->
+    <div class="header-container fade-in">
+      <div class="d-flex justify-content-between align-items-center flex-wrap">
+        <div>
+          <h1 class="header-title">
+            <i class="fas fa-book-open me-3"></i>
+            Book Management System
+          </h1>
+          <p class="text-muted mt-2 mb-0">Organize and manage your book collection efficiently</p>
+        </div>
+        <div class="welcome-section">
+          <div class="user-avatar">
+            <?= strtoupper(substr($_SESSION['user'], 0, 1)) ?>
+          </div>
+          <div>
+            <div class="welcome-text">Welcome back,</div>
+            <strong><?= htmlspecialchars($_SESSION['user']) ?></strong>
+          </div>
+          <a href="logout.php" class="btn-custom btn-outline-custom">
+            <i class="fas fa-sign-out-alt"></i>
+            Logout
+          </a>
+        </div>
       </div>
     </div>
 
-    <!-- Add Book Button -->
-    <div class="d-flex justify-content-end mb-3">
-      <a href="add_book.php" class="btn btn-success">+ Add New Book</a>
+    <!-- Statistics Cards -->
+    <div class="stats-container fade-in-delay">
+      <?php
+      $total_books = $conn->query("SELECT COUNT(*) as count FROM books")->fetch_assoc()['count'];
+      $total_authors = $conn->query("SELECT COUNT(DISTINCT author) as count FROM books")->fetch_assoc()['count'];
+      $total_genres = $conn->query("SELECT COUNT(DISTINCT genre) as count FROM books")->fetch_assoc()['count'];
+      ?>
+      <div class="stat-card">
+        <div class="stat-number"><?= $total_books ?></div>
+        <div class="stat-label">Total Books</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number"><?= $total_authors ?></div>
+        <div class="stat-label">Authors</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number"><?= $total_genres ?></div>
+        <div class="stat-label">Genres</div>
+      </div>
     </div>
 
-    <!-- Search Form -->
-    <div class="mb-3">
-      <input type="text" id="searchInput" class="form-control" placeholder="Search by title or author...">
+    <!-- Action Bar -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div></div>
+      <a href="add_book.php" class="btn-custom btn-success-custom">
+        <i class="fas fa-plus"></i>
+        Add New Book
+      </a>
+    </div>
+
+    <!-- Search Section -->
+    <div class="search-container fade-in">
+      <div class="position-relative">
+        <input type="text" id="searchInput" class="search-input" placeholder="Search by title, author, or genre...">
+        <i class="fas fa-search search-icon"></i>
+      </div>
     </div>
 
     <!-- Book Table -->
-    <div class="card shadow-sm">
-      <div class="card-body">
-        <table class="table table-bordered table-striped text-center align-middle">
-          <thead class="table-dark">
+    <div class="table-container fade-in">
+      <div class="table-header">
+        <h3 class="table-title">
+          <i class="fas fa-list me-2"></i>
+          Your Book Collection
+        </h3>
+      </div>
+      <div class="table-responsive">
+        <table class="custom-table">
+          <thead>
             <tr>
-              <th>ID</th>
-              <th>Cover</th>
-              <th>Title</th>
-              <th>Author</th>
-              <th>Genre</th>
-              <th>Year</th>
-              <th>Actions</th>
+              <th><i class="fas fa-hashtag me-1"></i>ID</th>
+              <th><i class="fas fa-book me-1"></i>Title</th>
+              <th><i class="fas fa-user me-1"></i>Author</th>
+              <th><i class="fas fa-tags me-1"></i>Genre</th>
+              <th><i class="fas fa-calendar me-1"></i>Year</th>
+              <th><i class="fas fa-cog me-1"></i>Actions</th>
             </tr>
           </thead>
           <tbody>
             <?php if ($result && $result->num_rows > 0): ?>
               <?php while ($row = $result->fetch_assoc()): ?>
                 <tr>
-                  <td><?= $row['id'] ?></td>
+                  <td><strong><?= $row['id'] ?></strong></td>
                   <td>
-                    <?php if (!empty($row['cover_image'])): ?>
-                      <img src="uploads/<?= htmlspecialchars($row['cover_image']) ?>" 
-                           alt="Cover" width="60" height="180" class="rounded shadow-sm">
-                    <?php else: ?>
-                      <span class="text-muted">No Image</span>
-                    <?php endif; ?>
+                    <strong><?= htmlspecialchars($row['title']) ?></strong>
                   </td>
-                  <td><?= htmlspecialchars($row['title']) ?></td>
                   <td><?= htmlspecialchars($row['author']) ?></td>
-                  <td><?= htmlspecialchars($row['genre']) ?></td>
+                  <td>
+                    <span class="badge bg-secondary"><?= htmlspecialchars($row['genre']) ?></span>
+                  </td>
                   <td><?= htmlspecialchars($row['year']) ?></td>
                   <td>
-                    <a href="edit_book.php?id=<?= $row['id'] ?>" class="btn btn-primary btn-sm">Edit</a>
-                    <a href="delete_book.php?id=<?= $row['id'] ?>" 
-                       class="btn btn-danger btn-sm"
-                       onclick="return confirm('Are you sure you want to delete this book?');">Delete</a>
+                    <div class="action-buttons">
+                      <a href="edit_book.php?id=<?= $row['id'] ?>" 
+                         class="btn-custom btn-primary-custom btn-sm-custom"
+                         title="Edit Book">
+                        <i class="fas fa-edit"></i>
+                        Edit
+                      </a>
+                      <a href="delete_book.php?id=<?= $row['id'] ?>" 
+                         class="btn-custom btn-danger-custom btn-sm-custom"
+                         title="Delete Book"
+                         onclick="return confirm('Are you sure you want to delete this book?');">
+                        <i class="fas fa-trash"></i>
+                        Delete
+                      </a>
+                    </div>
                   </td>
                 </tr>
               <?php endwhile; ?>
             <?php else: ?>
               <tr>
-                <td colspan="7" class="text-muted">No books found. Click “Add New Book” to create one.</td>
+                <td colspan="6" class="empty-state">
+                  <div class="empty-state-icon">📚</div>
+                  <h5>No books found</h5>
+                  <p class="text-muted">Start building your collection by adding your first book!</p>
+                  <a href="add_book.php" class="btn-custom btn-success-custom mt-2">
+                    <i class="fas fa-plus"></i>
+                    Add Your First Book
+                  </a>
+                </td>
               </tr>
             <?php endif; ?>
           </tbody>
@@ -104,7 +173,7 @@ $result = $conn->query("SELECT * FROM books");
         })
         .then(response => response.text())
         .then(data => {
-            document.querySelector('table tbody').innerHTML = data;
+            document.querySelector('.custom-table tbody').innerHTML = data;
         })
         .catch(error => console.error('Error:', error));
     });

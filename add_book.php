@@ -11,31 +11,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $genre = $_POST['genre'];
     $year = $_POST['year'];
 
-    $coverImage = null;
 
-    // Handle file upload
-    if (!empty($_FILES['cover_image']['name'])) {
-        $allowed = ['jpg', 'jpeg', 'png'];
-        $ext = strtolower(pathinfo($_FILES['cover_image']['name'], PATHINFO_EXTENSION));
-
-        if (in_array($ext, $allowed)) {
-            $newName = uniqid('book_', true) . '.' . $ext;
-            $uploadPath = 'uploads/' . $newName;
-
-            if (move_uploaded_file($_FILES['cover_image']['tmp_name'], $uploadPath)) {
-                $coverImage = $uploadPath;
-            } else {
-                echo "❌ Failed to upload file.";
-            }
-        } else {
-            echo "❌ Invalid file type. Only JPG, JPEG, and PNG are allowed.";
-        }
-    }
 
     // Insert into database
     if (!empty($title) && !empty($author) && !empty($genre) && !empty($year)) {
-        $stmt = $conn->prepare("INSERT INTO books (title, author, genre, year, cover_image) VALUES (?, ?, ?, ?, ?)");
-        $stmt->bind_param("sssis", $title, $author, $genre, $year, $coverImage);
+        $stmt = $conn->prepare("INSERT INTO books (title, author, genre, year) VALUES (?, ?, ?, ?)");
+        $stmt->bind_param("sssi", $title, $author, $genre, $year);
 
         if ($stmt->execute()) {
             // ✅ Send Email Notification
@@ -55,11 +36,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
                 $mail->setFrom('mangiibrahim0@gmail.com', 'Book Store');
                 $mail->addAddress('mangiibrahim0@gmail.com', 'Admin'); // recipient email
-
-                // Attach book cover if uploaded
-                if ($coverImage) {
-                    $mail->addAttachment($coverImage);
-                }
 
                 $mail->isHTML(true);
                 $mail->Subject = 'New Book Added!';
@@ -93,29 +69,147 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Add Book</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add New Book - Book Management System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link href="assets/css/styles.css" rel="stylesheet">
 </head>
 <body>
-  <h2>Add New Book</h2>
-  <form method="POST" action="" enctype="multipart/form-data">
-    <label>Title:</label>
-    <input type="text" name="title" required><br><br>
 
-    <label>Author:</label>
-    <input type="text" name="author" required><br><br>
+<div class="container py-5">
+  <!-- Back Navigation -->
+  <a href="index.php" class="back-link fade-in">
+    <i class="fas fa-arrow-left me-2"></i>
+    Back to Dashboard
+  </a>
 
-    <label>Genre:</label>
-    <input type="text" name="genre" required><br><br>
+  <!-- Page Header -->
+  <div class="page-header fade-in">
+    <div class="d-flex align-items-center">
+      <div class="page-icon">
+        <i class="fas fa-plus"></i>
+      </div>
+      <div>
+        <h1 class="page-title">Add New Book</h1>
+        <p class="text-muted mb-0">Expand your collection with a new book entry</p>
+      </div>
+    </div>
+  </div>
 
-    <label>Year:</label>
-    <input type="number" name="year" required><br><br>
+  <!-- Add Book Form -->
+  <div class="form-container fade-in-delay">
+    <div class="form-header">
+      <h2 class="form-title">Book Details</h2>
+      <p class="form-description">Fill in the information below to add a new book to your collection</p>
+    </div>
 
-    <label>Book Cover:</label>
-    <input type="file" name="cover_image" accept=".jpg, .jpeg, .png"><br><br>
+    <form method="POST" action="" class="needs-validation" novalidate>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-book me-2"></i>
+            Book Title
+          </label>
+          <input 
+            type="text" 
+            name="title" 
+            class="form-input" 
+            placeholder="Enter the book title" 
+            required
+            value="<?= htmlspecialchars($_POST['title'] ?? '') ?>"
+          >
+          <div class="invalid-feedback">Please provide a book title.</div>
+        </div>
 
-    <button type="submit">Add Book</button>
-  </form>
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-user me-2"></i>
+            Author Name
+          </label>
+          <input 
+            type="text" 
+            name="author" 
+            class="form-input" 
+            placeholder="Enter the author's name" 
+            required
+            value="<?= htmlspecialchars($_POST['author'] ?? '') ?>"
+          >
+          <div class="invalid-feedback">Please provide the author's name.</div>
+        </div>
+      </div>
 
-  <p><a href="index.php">Back to List</a></p>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-tags me-2"></i>
+            Genre
+          </label>
+          <input 
+            type="text" 
+            name="genre" 
+            class="form-input" 
+            placeholder="e.g., Fiction, Non-fiction, Mystery" 
+            required
+            value="<?= htmlspecialchars($_POST['genre'] ?? '') ?>"
+          >
+          <small class="form-text">What category does this book belong to?</small>
+          <div class="invalid-feedback">Please specify the book genre.</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-calendar me-2"></i>
+            Publication Year
+          </label>
+          <input 
+            type="number" 
+            name="year" 
+            class="form-input" 
+            placeholder="e.g., 2023" 
+            min="1000" 
+            max="<?= date('Y') ?>" 
+            required
+            value="<?= htmlspecialchars($_POST['year'] ?? '') ?>"
+          >
+          <small class="form-text">Year when the book was published</small>
+          <div class="invalid-feedback">Please provide a valid publication year.</div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-custom btn-success-custom">
+          <i class="fas fa-plus me-2"></i>
+          Add Book to Collection
+        </button>
+        <a href="index.php" class="btn-custom btn-outline-custom">
+          <i class="fas fa-times me-2"></i>
+          Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+// Form validation
+(function() {
+  'use strict';
+  window.addEventListener('load', function() {
+    var forms = document.getElementsByClassName('needs-validation');
+    var validation = Array.prototype.filter.call(forms, function(form) {
+      form.addEventListener('submit', function(event) {
+        if (form.checkValidity() === false) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+        form.classList.add('was-validated');
+      }, false);
+    });
+  }, false);
+})();
+</script>
+
 </body>
 </html>
